@@ -33,14 +33,12 @@ class VistaCanchaInteractiva:
         self.canvas_grafica = tk.Canvas(self.frame_grafica, bg="#020617", highlightthickness=0)
         self.canvas_grafica.pack(fill=tk.BOTH, expand=True, padx=5, pady=5)
 
-        # --- PANEL CENTRAL: LA CANCHA ---
         frame_cancha_container = tk.Frame(self.frame, bg="#0b0f19")
         frame_cancha_container.pack(side=tk.LEFT, fill=tk.BOTH, expand=True, padx=5, pady=15)
 
         self.canvas_cancha = tk.Canvas(frame_cancha_container, width=380, height=480, bg="#1e3a8a", highlightthickness=0)
         self.canvas_cancha.pack(expand=True)
 
-        # --- PANEL DERECHO: SUPLENTES ---
         self.frame_banco_wrapper = tk.LabelFrame(
             self.frame, text=" 🔁 Categorías de Suplentes ", 
             fg="#f1f5f9", bg="#111827", bd=0, highlightbackground="#1f2937", 
@@ -72,7 +70,6 @@ class VistaCanchaInteractiva:
     def pintar_escenario(self, lista_titulares_ids):
         self.canvas_cancha.delete("all")
         
-        # Perímetro
         self.canvas_cancha.create_rectangle(15, 45, 365, 465, outline="#ffffff", width=2)
         self.canvas_cancha.create_rectangle(10, 15, 370, 45, fill="#f59e0b", outline="#d97706", width=1)
         self.canvas_cancha.create_text(190, 30, text="════════ RED / MALLA REGLAMENTARIA ════════", fill="#000000", font=("Segoe UI", 7, "bold"))

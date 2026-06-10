@@ -3,6 +3,7 @@ from interfaz.componentes import ConsolaEvolutiva
 from interfaz.vista_config import VistaConfiguracion
 from interfaz.vista_mercado import VistaMercadoJugadores
 from interfaz.vista_cancha import VistaCanchaInteractiva
+from interfaz.vista_graficos import VistaGraficosAvanzados
 from estructuras.lista_deportistas import ListaDeportistas
 from algoritmo.deportista import Deportista
 from algoritmo.genetico import AlgoritmoGeneticoHanoiVoleibol
@@ -30,6 +31,7 @@ class DashboardPrincipal:
         self._disenar_entorno_visual()
         
         self.vista_cancha.pintar_escenario(self.alineacion_actual)
+        self.actualizar_desglose_fitness_panel()
         self.cambiar_vista(self.vista_cancha.frame)
 
     def _disenar_entorno_visual(self):
@@ -54,6 +56,7 @@ class DashboardPrincipal:
         btn_menu("🏟️ Pizarra de Cancha", lambda: self.cambiar_vista(self.vista_cancha.frame)).pack(fill=tk.X, padx=10, pady=3)
         btn_menu("➕ Registrar Alumno", lambda: self.cambiar_vista(self.vista_config.frame)).pack(fill=tk.X, padx=10, pady=3)
         btn_menu("👥 Ver Banco Completo", lambda: self.abrir_banco_completo()).pack(fill=tk.X, padx=10, pady=3)
+        btn_menu("📊 Analítica y Gráficos", lambda: self.abrir_panel_analitica()).pack(fill=tk.X, padx=10, pady=3)
         
         f_params = tk.LabelFrame(sidebar, text=" Calibración de IA ", fg="#64748b", bg="#111827", font=("Segoe UI", 8, "bold"), bd=0, highlightbackground="#1f2937", highlightthickness=1, padx=5, pady=5)
         f_params.pack(fill=tk.X, padx=10, pady=10)
@@ -77,9 +80,28 @@ class DashboardPrincipal:
         self.vista_config = VistaConfiguracion(self.workspace, self)
         self.vista_mercado = VistaMercadoJugadores(self.workspace, self)
         self.vista_cancha = VistaCanchaInteractiva(self.workspace, self)
+        self.vista_graficos = VistaGraficosAvanzados(self.workspace, self)
 
-        self.txt_logs = ConsolaEvolutiva(self.root)
-        self.txt_logs.frame.pack(fill=tk.X, side=tk.BOTTOM, padx=15, pady=(0, 15))
+        frame_inferior_split = tk.Frame(self.root, bg="#0b0f19", height=190)
+        frame_inferior_split.pack(fill=tk.X, side=tk.BOTTOM, padx=15, pady=(0, 15))
+        frame_inferior_split.pack_propagate(False)
+
+        self.frame_izq_consola = tk.Frame(frame_inferior_split, bg="#0b0f19")
+        self.frame_izq_consola.pack(side=tk.LEFT, fill=tk.BOTH, expand=True, padx=(0, 5))
+        self.txt_logs = ConsolaEvolutiva(self.frame_izq_consola)
+        self.txt_logs.frame.pack(fill=tk.BOTH, expand=True)
+
+        self.frame_der_fitness = tk.LabelFrame(
+            frame_inferior_split, text=" 🧮 SUSTENTACIÓN MATEMÁTICA: DESGLOSE DE APTITUD (FUNCIÓN OBJETIVO) ",
+            fg="#f59e0b", bg="#020617", bd=0, highlightbackground="#1f2937", highlightthickness=1, padx=15, pady=8
+        )
+        self.frame_der_fitness.pack(side=tk.LEFT, fill=tk.BOTH, expand=True, padx=(5, 0))
+        
+        self.lbl_formula_base = tk.Label(self.frame_der_fitness, text="Ecuación: F(cromosoma) = (Promedio_Habilidades * 0.7) + (Cobertura_Táctica * 30.0)", fg="#38bdf8", bg="#020617", font=("Consolas", 9, "bold"), anchor="w")
+        self.lbl_formula_base.pack(fill=tk.X, pady=(0, 4))
+        
+        self.lbl_operaciones_fitness = tk.Label(self.frame_der_fitness, text="", fg="#34d399", bg="#020617", font=("Consolas", 10), justify=tk.LEFT, anchor="nw")
+        self.lbl_operaciones_fitness.pack(fill=tk.BOTH, expand=True)
 
     def _crear_campo_sidebar(self, master, text_lbl, default_val):
         tk.Label(master, text=text_lbl, fg="#94a3b8", bg="#111827", font=("Segoe UI", 8)).pack(anchor="w", padx=2)
@@ -92,11 +114,21 @@ class DashboardPrincipal:
         self.vista_config.frame.pack_forget()
         self.vista_mercado.frame.pack_forget()
         self.vista_cancha.frame.pack_forget()
+        self.vista_graficos.frame.pack_forget()
         frame_destino.pack(fill=tk.BOTH, expand=True)
 
     def abrir_banco_completo(self):
         self.vista_mercado.refrescar_mercado()
         self.cambiar_vista(self.vista_mercado.frame)
+
+    def abrir_panel_analitica(self):
+        self.vista_config.frame.pack_forget()
+        self.vista_mercado.frame.pack_forget()
+        self.vista_cancha.frame.pack_forget()
+        
+        self.vista_graficos.frame.pack(fill=tk.BOTH, expand=True)
+        self.root.update_idletasks()
+        self.vista_graficos.refrescar_graficos()
 
     def agregar_jugador_sistema(self, nombre, posicion, vel, res, atq, dfn, te, ex):
         d = Deportista(self.id_counter, nombre, posicion, vel, res, atq, dfn, te, ex)
@@ -186,6 +218,7 @@ class DashboardPrincipal:
 
         self.actualizar_puntuacion_pantalla()
         self.vista_cancha.pintar_escenario(self.alineacion_actual)
+        self.vista_graficos.refrescar_graficos()
 
     def sobreescribir_alineacion_manual(self, index_titular, id_entrante):
         if id_entrante in self.alineacion_actual:
@@ -208,6 +241,7 @@ class DashboardPrincipal:
 
         self.actualizar_puntuacion_pantalla()
         self.vista_cancha.pintar_escenario(self.alineacion_actual)
+        self.vista_graficos.refrescar_graficos()
 
     def reiniciar_aplicacion(self):
         self.alineacion_actual = [0, 0, 0, 0, 0, 0]
@@ -225,18 +259,51 @@ class DashboardPrincipal:
         
         self.txt_logs.limpiar()
         self.txt_logs.log_formateado("titulo", "═══ RESET GENERAL DE VARIABLES COMPLETO ═══\n")
+        
+        self.actualizar_puntuacion_pantalla()
         self.vista_cancha.pintar_escenario(self.alineacion_actual)
+        self.vista_graficos.refrescar_graficos()
 
     def actualizar_puntuacion_pantalla(self):
         if sum(self.alineacion_actual) == 0:
             self.lbl_score.config(text="PUNTUACIÓN DEL EQUIPO: 0.00 / 100 PTS")
+            self.lbl_operaciones_fitness.config(text="[ SISTEMA VACÍO ] : Esperando asignación de jugadores para evaluar la ecuación...", fg="#64748b")
             return
 
         score = self.ag.calcular_fitness(self.alineacion_actual)
         self.lbl_score.config(text=f"PUNTUACIÓN DEL EQUIPO: {score:.2f} / 100 PTS")
         
         if hasattr(self.ag, 'historial_fitness'):
-            self.ag.historial_fitness.append(score)
+            if not self.ag.historial_fitness or self.ag.historial_fitness[-1] != score:
+                self.ag.historial_fitness.append(score)
+                
+        self.actualizar_desglose_fitness_panel()
+
+    def actualizar_desglose_fitness_panel(self):
+        jugadores = [self.banco_jugadores.buscar_por_id(id_j) for id_j in self.alineacion_actual if id_j and id_j != 0]
+        
+        if len(jugadores) < 6:
+            self.lbl_operaciones_fitness.config(text="⚠️ ALINEACIÓN INCOMPLETA (Cromosoma Parcial):\nSe necesitan exactamente 6 jugadores en la cancha para computar las métricas.", fg="#f43f5e")
+            return
+
+        posiciones_activas = {j.posicion.lower().strip() for j in jugadores}
+        promedio_fisico = sum(j.obtener_promedio_habilidades() for j in jugadores) / 6.0
+        cobertura_tactica = len(set({"armador", "líbero", "punta", "central"}).intersection(posiciones_activas)) / 4.0
+        
+        res_fisico = promedio_fisico * 0.7
+        res_tactico = cobertura_tactica * 30.0
+        total_fit = res_fisico + res_tactico
+
+        operaciones_texto = (
+            f"  ➔ Cromosoma Evaluado Localmente:  {self.alineacion_actual}\n"
+            f"  ➔ Componente 1 (Físico Grupal) : Suma_Habilidades / 6 = {promedio_fisico:.2f} pts\n"
+            f"                                   Efectividad (70%)  ➔ {promedio_fisico:.2f} * 0.7  = {res_fisico:.2f} pts\n"
+            f"  ➔ Componente 2 (Táctico Cobertura): Roles Cubiertos / 4 = {cobertura_tactica:.2f} (Sistemas: {list(posiciones_activas)})\n"
+            f"                                   Efectividad (30%)  ➔ {cobertura_tactica:.2f} * 30.0 = {res_tactico:.2f} pts\n"
+            f"  ───────────────────────────────────────────────────────────────────────────────────\n"
+            f"  ➔ VALOR DE APTITUD FINAL       : F(cromosoma) = {res_fisico:.2f} + {res_tactico:.2f} = {total_fit:.2f} / 100 PTS"
+        )
+        self.lbl_operaciones_fitness.config(text=operaciones_texto, fg="#34d399")
 
     def _inicializar_banco_datos(self):
         base = [
